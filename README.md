@@ -1,139 +1,41 @@
-# FastAPI User Management API
+# FastAPI + SQLModel User Management API
 
-An interview-ready REST API built using:
+A simple interview-ready REST API built using **FastAPI, SQLModel, and SQLite**.
 
-- Python
+The project supports:
+
+- Creating users
+- Retrieving users with pagination
+- Request validation
+- Duplicate-email handling
+- SQLite persistence using SQLModel
+- Background query logging
+- Unit and integration testing using pytest
+- Mocking
+- Docker support
+
+---
+
+## Tech Stack
+
+- Python 3.11+
 - FastAPI
 - SQLModel
 - SQLAlchemy
 - SQLite
 - Pydantic
+- Uvicorn
 - Pytest
-
-The application demonstrates practical backend concepts without
-introducing unnecessary production infrastructure.
-
----
-
-## Features
-
-- Create users
-- Retrieve users
-- Input validation
-- Email validation
-- Duplicate-email protection
-- Database-level uniqueness
-- Pagination
-- Efficient database count query
-- Deterministic ordering
-- Background query logging
-- Dependency injection
-- FastAPI lifespan
-- Unit tests
-- Integration tests
-- Mocking
-- Isolated test database
-- Health endpoint
+- FastAPI TestClient
+- Docker
 
 ---
 
-# Architecture
+## Project Structure
 
-Client
-  |
-  v
-FastAPI
-  |
-  v
-Pydantic / SQLModel Validation
-  |
-  v
-Endpoint
-  |
-  v
-Service Layer
-  |
-  v
-SQLModel Session
-  |
-  v
-SQLite
-
----
-
-# POST /users Flow
-
-Client
-  |
-  v
-POST /users
-  |
-  v
-UserCreate validation
-  |
-  v
-FastAPI endpoint
-  |
-  v
-Injected DB session
-  |
-  v
-Check existing email
-  |
-  v
-Create User
-  |
-  v
-INSERT
-  |
-  v
-COMMIT
-  |
-  v
-REFRESH
-  |
-  v
-UserRead
-  |
-  v
-201 Created
-
----
-
-# GET /users Flow
-
-GET /users
-   |
-   v
-Validate pagination
-   |
-   v
-COUNT users
-   |
-   v
-Fetch requested page
-   |
-   v
-ORDER BY id
-   |
-   v
-Calculate pagination metadata
-   |
-   v
-Register BackgroundTask
-   |
-   v
-Return response
-   |
-   v
-Append query information to log
-
----
-
-# Project Structure
-
-fastapi-user-api/
-|
+```text
+Assigment_fast_API/
+│
 ├── app/
 │   ├── __init__.py
 │   ├── main.py
@@ -144,396 +46,920 @@ fastapi-user-api/
 │   ├── services.py
 │   ├── background.py
 │   └── config.py
-|
+│
 ├── tests/
 │   ├── __init__.py
 │   ├── conftest.py
 │   ├── test_users.py
 │   ├── test_pagination.py
 │   └── test_background.py
-|
+│
 ├── logs/
 │   └── .gitkeep
-|
+│
 ├── .env.example
 ├── .gitignore
 ├── requirements.txt
 ├── Dockerfile
 └── README.md
+```
 
 ---
 
-# Setup
+# Assignment Requirements Covered
 
-## 1. Create virtual environment
+| Requirement | Implementation |
+|---|---|
+| User model | SQLModel `User` |
+| Fields | `id`, `name`, `email`, `created_at` |
+| Database | SQLite |
+| ORM | SQLModel / SQLAlchemy |
+| Schema creation | FastAPI lifespan + `create_all()` |
+| Create user | `POST /users` |
+| Retrieve users | `GET /users` |
+| Pagination | `skip` and `limit` |
+| Limit validation | `1 <= limit <= 100` |
+| Pagination metadata | total, page, pages, next/previous |
+| Email validation | Pydantic `EmailStr` |
+| Duplicate email handling | Application check + DB unique constraint |
+| Background task | FastAPI `BackgroundTasks` |
+| Simulated delay | `time.sleep(2)` |
+| Query logging | `logs/query.log` |
+| Testing | pytest |
+| Unit tests | Pagination/background logic |
+| Integration tests | FastAPI TestClient + SQLite |
+| Mocking | `unittest.mock.patch` |
+| Test isolation | In-memory SQLite + StaticPool |
+| Docker | Dockerfile |
 
-Windows:
+---
 
+# Prerequisites
+
+Install:
+
+- Python 3.11+
+- pip
+- Git
+- Docker Desktop (optional)
+
+Check versions:
+
+```bash
+python --version
+pip --version
+git --version
+docker --version
+```
+
+---
+
+# Clone Repository
+
+```bash
+git clone https://github.com/shubham-manekar-dev/Assigment_fast_API.git
+cd Assigment_fast_API
+```
+
+---
+
+# Local Setup
+
+## Windows
+
+Create virtual environment:
+
+```powershell
 python -m venv .venv
+```
+
+Activate:
+
+```powershell
 .venv\Scripts\activate
+```
 
-Linux/macOS:
+Install dependencies:
 
-python3 -m venv .venv
-source .venv/bin/activate
+```powershell
+pip install -r requirements.txt
+```
 
 ---
 
-## 2. Install dependencies
+## Linux / macOS
 
+Create virtual environment:
+
+```bash
+python3 -m venv .venv
+```
+
+Activate:
+
+```bash
+source .venv/bin/activate
+```
+
+Install dependencies:
+
+```bash
 pip install -r requirements.txt
+```
+
+---
+
+# Configuration
+
+The application supports these environment variables:
+
+```text
+DATABASE_URL=sqlite:///./users.db
+QUERY_LOG_FILE=logs/query.log
+```
+
+They are documented in:
+
+```text
+.env.example
+```
+
+These variables are optional because the application already provides default values.
+
+The current project uses `os.getenv()` and does not automatically load a `.env` file.
 
 ---
 
 # Run Application
 
-uvicorn app.main:app --reload
+From the project root:
+
+```bash
+python -m uvicorn app.main:app --reload
+```
 
 Application:
 
+```text
 http://127.0.0.1:8000
+```
 
 Swagger:
 
+```text
 http://127.0.0.1:8000/docs
+```
 
 ReDoc:
 
+```text
 http://127.0.0.1:8000/redoc
+```
 
 ---
 
 # Health Check
 
+Endpoint:
+
+```http
 GET /health
+```
 
-Response:
+Expected response:
 
+```json
 {
   "status": "ok"
 }
+```
+
+Expected status:
+
+```text
+200 OK
+```
 
 ---
 
 # Create User
 
+Endpoint:
+
+```http
 POST /users
+```
 
 Request:
 
+```json
 {
   "name": "John Smith",
   "email": "john@example.com"
 }
+```
 
-Response:
+Example response:
 
+```json
 {
   "id": 1,
   "name": "John Smith",
   "email": "john@example.com",
-  "created_at": "2026-08-25T17:00:00Z"
+  "created_at": "2026-08-26T10:30:00Z"
 }
+```
 
-HTTP Status:
+Expected status:
 
+```text
 201 Created
+```
 
 ---
 
-# Duplicate User
+# Duplicate Email
 
-Response:
+Sending the same email again returns:
 
+```json
 {
   "detail": "A user with this email already exists"
 }
+```
 
-HTTP Status:
+Expected status:
 
+```text
 409 Conflict
+```
+
+The project performs:
+
+1. Application-level duplicate check.
+2. Database-level UNIQUE constraint.
+
+The database constraint protects against concurrent duplicate inserts.
+
+---
+
+# Invalid Request
+
+Invalid email:
+
+```json
+{
+  "name": "John",
+  "email": "invalid-email"
+}
+```
+
+Expected:
+
+```text
+422 Unprocessable Entity
+```
+
+Empty or whitespace-only names also return `422`.
 
 ---
 
 # Retrieve Users
 
+Endpoint:
+
+```http
 GET /users
+```
 
-Default pagination:
+Default values:
 
-skip=0
-limit=10
+```text
+skip = 0
+limit = 10
+```
 
 Example:
 
-GET /users?skip=10&limit=10
+```text
+GET /users?skip=0&limit=10
+```
 
-Response:
+Example response:
 
+```json
 {
-  "items": [],
-  "total": 48,
-  "skip": 10,
+  "items": [
+    {
+      "id": 1,
+      "name": "John Smith",
+      "email": "john@example.com",
+      "created_at": "2026-08-26T10:30:00Z"
+    }
+  ],
+  "total": 1,
+  "skip": 0,
   "limit": 10,
-  "page": 2,
-  "pages": 5,
-  "has_next": true,
-  "has_previous": true
+  "page": 1,
+  "pages": 1,
+  "has_next": false,
+  "has_previous": false
 }
+```
 
 ---
 
-# Pagination Rules
+# Pagination
 
+Rules:
+
+```text
 skip >= 0
 
 1 <= limit <= 100
+```
 
-Invalid:
+Examples:
 
+```text
+GET /users?skip=10&limit=10
+```
+
+Invalid examples:
+
+```text
 GET /users?skip=-1
-
-returns:
-
-422
-
-Invalid:
-
+GET /users?limit=0
 GET /users?limit=101
+```
 
-returns:
+These return:
 
-422
+```text
+422 Unprocessable Entity
+```
+
+Pagination metadata includes:
+
+```text
+total
+skip
+limit
+page
+pages
+has_next
+has_previous
+```
+
+The API calculates:
+
+```text
+page = (skip // limit) + 1
+```
+
+and:
+
+```text
+pages = ceil(total / limit)
+```
 
 ---
 
-# Why Stable Ordering?
+# Database Query Strategy
 
-Offset pagination requires deterministic ordering.
+The GET endpoint performs two database queries.
 
-The API uses:
+Count query:
 
-ORDER BY users.id
+```sql
+SELECT COUNT(*)
+FROM users;
+```
 
-Without an explicit ORDER BY, database row ordering is not guaranteed.
+Page query:
 
-The same pagination request could otherwise produce inconsistent results.
-
----
-
-# Why COUNT Instead of Loading All Users?
-
-Bad approach:
-
-SELECT * FROM users
-
-then:
-
-len(users)
-
-This loads all rows into application memory.
-
-Better:
-
-SELECT COUNT(users.id)
-FROM users
-
-and separately:
-
+```sql
 SELECT *
 FROM users
 ORDER BY id
-OFFSET ?
 LIMIT ?
+OFFSET ?;
+```
 
-This lets the database perform the count and only transfers the requested
-page to the application.
+This avoids loading all users into application memory.
 
----
+The explicit:
 
-# Why Separate Request and Response Schemas?
+```text
+ORDER BY id
+```
 
-The database model represents persistence.
-
-The API schemas represent the HTTP contract.
-
-UserCreate allows:
-
-- name
-- email
-
-UserRead returns:
-
-- id
-- name
-- email
-- created_at
-
-The client therefore cannot control server-generated fields such as
-id and created_at.
+provides deterministic pagination.
 
 ---
 
-# Why Dependency-Injected Sessions?
+# Background Processing
 
-The application defines:
+Each successful:
 
-get_session()
+```http
+GET /users
+```
 
-FastAPI injects the database session into endpoints.
+registers a FastAPI background task.
 
-Benefits:
+Flow:
 
-- automatic cleanup
-- separation of concerns
-- easier testing
-- dependency overriding
-- no uncontrolled global Session object
+```text
+GET /users
+    ↓
+Retrieve users
+    ↓
+Calculate pagination
+    ↓
+Register BackgroundTask
+    ↓
+Return API response
+    ↓
+Background logger runs
+    ↓
+time.sleep(2)
+    ↓
+Append query information
+```
 
----
+Log file:
 
-# Why Check Duplicate Email Twice?
+```text
+logs/query.log
+```
 
-The application first checks whether the email exists.
+Example:
 
-This provides a friendly error.
+```json
+{"timestamp":"2026-08-26T10:30:00Z","endpoint":"/users","skip":0,"limit":10}
+```
 
-However, two concurrent requests could both pass that check.
-
-Therefore the database also enforces:
-
-UNIQUE(email)
-
-The database constraint is the final protection against race conditions.
-
-IntegrityError is converted into:
-
-409 Conflict
-
----
-
-# Why BackgroundTasks?
-
-The logging operation is small and local to the API process.
-
-FastAPI BackgroundTasks is therefore sufficient.
-
-For durable, distributed or business-critical jobs, a production
-system could instead use:
-
-Celery
-+
-Redis or RabbitMQ
+Each GET request appends a new log entry.
 
 ---
 
-# Why SQLite?
+# Why FastAPI BackgroundTasks?
 
-SQLite makes the interview exercise extremely easy to run.
+The assignment only requires a small local background operation.
 
-It requires no external database server.
+`BackgroundTasks` is sufficient because the work is:
 
-Production applications would commonly use PostgreSQL instead.
+- Small
+- Local
+- Non-critical
+- Simple file logging
 
----
+Celery is not required for this exercise.
 
-# Why create_all()?
-
-SQLModel.metadata.create_all()
-
-is adequate for a coding exercise.
-
-Production database schema evolution should use migrations,
-typically Alembic.
-
----
-
-# Why Sync SQLModel?
-
-The application uses SQLite and has a very small workload.
-
-Async database code would introduce additional complexity without
-providing meaningful benefit for this exercise.
-
-Async database access should be chosen based on workload and
-architecture, not simply because FastAPI supports async endpoints.
+For long-running, distributed, retryable, or durable production jobs, Celery with Redis or RabbitMQ could be considered.
 
 ---
 
 # Testing
 
-Run:
+The project uses:
 
+```text
+pytest
+```
+
+Run all tests:
+
+```bash
 pytest -v
+```
 
 ---
 
-# Coverage
+## User/API Tests
 
-pytest --cov=app --cov-report=term-missing
+```bash
+pytest tests/test_users.py -v
+```
 
-Target:
+Covers:
 
-80%+
-
-Meaningful tests are more important than artificially reaching 100%.
-
----
-
-# Test Isolation
-
-Tests do not use:
-
-users.db
-
-Instead an in-memory SQLite engine is created with StaticPool.
-
-The FastAPI database dependency is overridden during tests.
-
-This gives each test a predictable isolated database environment.
+- User creation
+- Generated ID
+- Timestamp
+- Invalid email
+- Missing/empty name
+- Duplicate email
+- GET users
+- Default pagination
+- Health endpoint
 
 ---
 
-# Background Logging
+## Pagination Tests
 
-GET /users registers a background logging task.
+```bash
+pytest tests/test_pagination.py -v
+```
 
-The logger writes JSON lines to:
+Covers:
 
-logs/query.log
+- Custom pagination
+- Second page
+- Ordering
+- Invalid skip
+- Invalid limit
+- Pagination calculations
+- Empty result pagination
+
+---
+
+## Background Tests
+
+```bash
+pytest tests/test_background.py -v
+```
+
+Covers:
+
+- Query-log file creation
+- Append behavior
+- Query parameters
+- Mocked sleep
+- Background-task endpoint integration
+
+---
+
+# Unit Tests
+
+Unit tests check individual functions directly.
 
 Example:
 
-{
-  "timestamp": "2026-08-25T17:10:00Z",
-  "endpoint": "/users",
-  "skip": 10,
-  "limit": 20
-}
+```python
+calculate_pagination(
+    total=25,
+    skip=10,
+    limit=10,
+)
+```
 
-Entries are appended rather than overwriting the file.
+This tests only pagination logic without HTTP or database interaction.
+
+---
+
+# Integration Tests
+
+Integration tests use:
+
+```python
+TestClient(app)
+```
+
+and exercise:
+
+```text
+HTTP Request
+    ↓
+FastAPI
+    ↓
+Validation
+    ↓
+Dependency Injection
+    ↓
+Service Layer
+    ↓
+SQLModel
+    ↓
+SQLite Test Database
+```
+
+Examples:
+
+- `POST /users`
+- `GET /users`
+- duplicate email
+- pagination validation
+
+---
+
+# Mocking
+
+The project uses:
+
+```python
+from unittest.mock import patch
+```
+
+Example:
+
+```python
+patch("app.background.time.sleep")
+```
+
+This prevents tests from waiting for the real 2-second delay.
+
+The background integration test also mocks:
+
+```python
+patch("app.main.log_query")
+```
+
+to verify that the GET endpoint registers the correct task parameters.
+
+---
+
+# Test Database Isolation
+
+Tests do not use:
+
+```text
+users.db
+```
+
+Tests use:
+
+```text
+sqlite://
+```
+
+with:
+
+```text
+StaticPool
+```
+
+and override FastAPI's database dependency.
+
+This keeps tests isolated from application data.
+
+---
+
+# Test Coverage
+
+Run:
+
+```bash
+pytest --cov=app --cov-report=term-missing
+```
+
+Optional HTML report:
+
+```bash
+pytest --cov=app --cov-report=html
+```
+
+Open:
+
+```text
+htmlcov/index.html
+```
+
+---
+
+# Docker
+
+Build Docker image:
+
+```bash
+docker build -t fastapi-user-api .
+```
+
+Check image:
+
+```bash
+docker images
+```
+
+Run container:
+
+```bash
+docker run -d --name fastapi-user-container -p 8000:8000 fastapi-user-api
+```
+
+Open Swagger:
+
+```text
+http://127.0.0.1:8000/docs
+```
+
+Check running container:
+
+```bash
+docker ps
+```
+
+View logs:
+
+```bash
+docker logs -f fastapi-user-container
+```
+
+Stop:
+
+```bash
+docker stop fastapi-user-container
+```
+
+Remove:
+
+```bash
+docker rm -f fastapi-user-container
+```
+
+After code changes, rebuild:
+
+```bash
+docker rm -f fastapi-user-container
+docker build -t fastapi-user-api .
+docker run -d --name fastapi-user-container -p 8000:8000 fastapi-user-api
+```
+
+---
+
+# Complete Verification Steps
+
+Before submitting the assignment:
+
+```bash
+python -m uvicorn app.main:app --reload
+```
+
+Verify:
+
+```text
+GET /health             → 200
+POST /users             → 201
+Duplicate POST          → 409
+Invalid email           → 422
+GET /users              → 200
+skip=-1                 → 422
+limit=0                 → 422
+limit=101               → 422
+```
+
+Check:
+
+```text
+logs/query.log
+```
+
+Then run:
+
+```bash
+pytest -v
+```
+
+Then:
+
+```bash
+pytest --cov=app --cov-report=term-missing
+```
+
+Finally verify Docker:
+
+```bash
+docker build -t fastapi-user-api .
+docker run -d --name fastapi-user-container -p 8000:8000 fastapi-user-api
+```
+
+---
+
+# Git Push Steps
+
+Check changes:
+
+```bash
+git status
+```
+
+Review:
+
+```bash
+git diff
+```
+
+Stage:
+
+```bash
+git add .
+```
+
+Commit:
+
+```bash
+git commit -m "Update FastAPI assignment documentation"
+```
+
+Push:
+
+```bash
+git push origin main
+```
+
+---
+
+# Design Decisions
+
+### Why FastAPI?
+
+FastAPI provides validation, dependency injection, automatic Swagger documentation, and clean REST API development.
+
+### Why SQLModel?
+
+SQLModel combines Pydantic-style models with SQLAlchemy ORM functionality.
+
+### Why SQLite?
+
+SQLite requires no separate database server and is ideal for a small coding exercise.
+
+### Why Separate Schemas?
+
+`UserCreate` controls client input, while `UserRead` controls API output.
+
+Clients cannot set server-managed fields such as:
+
+```text
+id
+created_at
+```
+
+### Why Dependency Injection?
+
+`Depends(get_session)` keeps database-session creation separate from route logic and makes testing easier.
+
+### Why Database-Level Unique Email?
+
+Application checks alone are vulnerable to race conditions. The UNIQUE database constraint provides the final data-integrity guarantee.
+
+### Why BackgroundTasks?
+
+The logging task is small and non-critical. Celery would add unnecessary infrastructure for this exercise.
 
 ---
 
 # Production Improvements
 
-This is intentionally a focused interview exercise.
-
-Possible production improvements include:
+For a larger production application, possible improvements include:
 
 - PostgreSQL
 - Alembic migrations
-- JWT / OAuth2
-- Docker deployment
-- CI/CD
-- Redis
-- Celery
+- Authentication / authorization
 - API versioning
-- rate limiting
-- structured JSON logging
+- Rate limiting
+- Structured logging
+- Monitoring
 - OpenTelemetry
-- Prometheus
-- centralized monitoring
-- secrets management
-- connection-pool tuning
-- cursor pagination
+- Redis caching
+- Celery for durable background jobs
+- CI/CD
+- Cloud deployment
+- Cursor-based pagination
+
+These are intentionally not included because they are outside the assignment requirements.
+
+---
+
+# Summary
+
+This project covers the complete assignment flow:
+
+```text
+Client
+   ↓
+FastAPI
+   ↓
+Pydantic Validation
+   ↓
+Dependency Injection
+   ↓
+Service Layer
+   ↓
+SQLModel
+   ↓
+SQLite
+```
+
+GET requests additionally use:
+
+```text
+FastAPI BackgroundTasks
+   ↓
+Query Logger
+   ↓
+logs/query.log
+```
+
+Testing covers:
+
+```text
+pytest
+├── Unit Tests
+├── Integration Tests
+├── Mocking
+├── TestClient
+└── In-Memory SQLite
+```
+
+The project is intentionally kept simple, clean, testable, and easy to explain during an interview.
