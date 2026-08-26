@@ -2,12 +2,16 @@ import logging
 from contextlib import asynccontextmanager
 
 from fastapi import (
+    BackgroundTasks,
     Depends,
     FastAPI,
     HTTPException,
     Query,
     status,
 )
+from app.background import log_query
+from app.config import settings
+
 from sqlmodel import Session
 
 from app.database import create_db_and_tables
@@ -35,19 +39,12 @@ logger = logging.getLogger(
 
 
 @asynccontextmanager
-async def lifespan(
-    app: FastAPI,
-):
-
-    print(
-        "Creating database tables..."
-    )
+async def lifespan(app: FastAPI):
+    logger.info("Creating database tables")
 
     create_db_and_tables()
 
-    print(
-        "Database ready."
-    )
+    logger.info("Database ready")
 
     yield
 
@@ -111,6 +108,8 @@ def create_user_endpoint(
     response_model=PaginatedUserResponse,
 )
 def get_users_endpoint(
+    background_tasks: BackgroundTasks,
+
     skip: int = Query(
         default=0,
         ge=0,
@@ -126,19 +125,24 @@ def get_users_endpoint(
         get_session
     ),
 ):
-
     users, total = get_users(
         session=session,
         skip=skip,
         limit=limit,
     )
 
-    pagination = (
-        calculate_pagination(
-            total=total,
-            skip=skip,
-            limit=limit,
-        )
+    pagination = calculate_pagination(
+        total=total,
+        skip=skip,
+        limit=limit,
+    )
+
+    background_tasks.add_task(
+        log_query,
+        endpoint="/users",
+        skip=skip,
+        limit=limit,
+        log_file=settings.query_log_file,
     )
 
     return {
