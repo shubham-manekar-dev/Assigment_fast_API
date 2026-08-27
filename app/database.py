@@ -3,7 +3,6 @@ from sqlmodel import SQLModel, create_engine
 from app.config import settings
 from app.models import User
 
-DATABASE_URL = "sqlite:///./users.db"
 
 engine = create_engine(
     settings.database_url,

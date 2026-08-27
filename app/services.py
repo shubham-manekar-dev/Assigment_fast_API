@@ -21,19 +21,6 @@ def create_user(
         user_data.email
     ).strip().lower()
 
-    # Application-level duplicate check
-    existing_statement = (
-        select(User)
-        .where(User.email == email)
-    )
-
-    existing_user = session.exec(
-        existing_statement
-    ).first()
-
-    if existing_user:
-        raise DuplicateEmailError
-
     user = User(
         name=user_data.name,
         email=email,
@@ -49,7 +36,6 @@ def create_user(
         return user
 
     except IntegrityError as exc:
-
         session.rollback()
 
         raise DuplicateEmailError from exc
@@ -61,7 +47,6 @@ def get_users(
     limit: int,
 ) -> tuple[list[User], int]:
 
-    # Query 1: COUNT(*)
     count_statement = (
         select(func.count())
         .select_from(User)
@@ -71,7 +56,6 @@ def get_users(
         count_statement
     ).one()
 
-    # Query 2: requested records only
     users_statement = (
         select(User)
         .order_by(User.id)

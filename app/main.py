@@ -2,18 +2,19 @@ import logging
 from contextlib import asynccontextmanager
 
 from fastapi import (
+    APIRouter,
     BackgroundTasks,
     Depends,
     FastAPI,
-    HTTPException,
     Query,
+    Request,
     status,
 )
-from app.background import log_query
-from app.config import settings
-
+from fastapi.responses import JSONResponse
 from sqlmodel import Session
 
+from app.background import log_query
+from app.config import settings
 from app.database import create_db_and_tables
 from app.dependencies import get_session
 from app.schemas import (
@@ -40,11 +41,15 @@ logger = logging.getLogger(
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    logger.info("Creating database tables")
+    logger.info(
+        "Creating database tables"
+    )
 
     create_db_and_tables()
 
-    logger.info("Database ready")
+    logger.info(
+        "Database ready"
+    )
 
     yield
 
@@ -60,6 +65,30 @@ app = FastAPI(
 )
 
 
+api_v1 = APIRouter(
+    prefix="/api/v1",
+)
+
+
+@app.exception_handler(
+    DuplicateEmailError
+)
+async def duplicate_email_handler(
+    request: Request,
+    exc: DuplicateEmailError,
+) -> JSONResponse:
+
+    return JSONResponse(
+        status_code=status.HTTP_409_CONFLICT,
+        content={
+            "detail": (
+                "A user with this email "
+                "already exists"
+            )
+        },
+    )
+
+
 @app.get(
     "/health",
     status_code=status.HTTP_200_OK,
@@ -71,7 +100,7 @@ def health():
     }
 
 
-@app.post(
+@api_v1.post(
     "/users",
     response_model=UserRead,
     status_code=status.HTTP_201_CREATED,
@@ -83,32 +112,19 @@ def create_user_endpoint(
     ),
 ):
 
-    try:
-
-        created_user = create_user(
-            session=session,
-            user_data=user,
-        )
-
-        return created_user
-
-    except DuplicateEmailError as exc:
-
-        raise HTTPException(
-            status_code=409,
-            detail=(
-                "A user with this email "
-                "already exists"
-            ),
-        ) from exc
+    return create_user(
+        session=session,
+        user_data=user,
+    )
 
 
-@app.get(
+@api_v1.get(
     "/users",
     response_model=PaginatedUserResponse,
 )
 def get_users_endpoint(
     background_tasks: BackgroundTasks,
+    request: Request,
 
     skip: int = Query(
         default=0,
@@ -125,6 +141,7 @@ def get_users_endpoint(
         get_session
     ),
 ):
+
     users, total = get_users(
         session=session,
         skip=skip,
@@ -139,7 +156,7 @@ def get_users_endpoint(
 
     background_tasks.add_task(
         log_query,
-        endpoint="/users",
+        endpoint=request.url.path,
         skip=skip,
         limit=limit,
         log_file=settings.query_log_file,
@@ -149,3 +166,8 @@ def get_users_endpoint(
         "items": users,
         **pagination,
     }
+
+
+app.include_router(
+    api_v1
+)
